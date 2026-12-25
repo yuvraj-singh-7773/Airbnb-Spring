@@ -202,7 +202,7 @@ function App() {
       return () => { active = false }
     }
     const requireApi = import.meta.env.VITE_REQUIRE_API === 'true'
-    api<Listing[]>('/listings', { signal: AbortSignal.timeout(requireApi ? 120000 : 4000) }).then(data => {
+    api<Listing[]>('/listings', { signal: AbortSignal.timeout(requireApi ? 360000 : 4000) }).then(data => {
       if (active) {
         setListings(data); setMode('live')
         api<{ id: number }>('/demo/guest').then(guest => { if (active) setGuestId(guest.id) }).catch(() => {})
@@ -353,6 +353,10 @@ function App() {
       </div>
     </header>
     <main className="page-shell">
+      {import.meta.env.VITE_EPHEMERAL_DEMO === 'true' && <p className="demo-disclaimer" role="note">
+        Public demo · Bookings are temporary and may disappear when the free server sleeps or restarts.
+        {mode === 'loading' && ' Connecting to the server can take several minutes.'}
+      </p>}
       {view === 'explore' && <section className="hero">
         <div className="hero-background" style={{ backgroundImage: `linear-gradient(90deg, rgba(16, 39, 35, .82) 0%, rgba(20, 43, 38, .50) 39%, rgba(20, 43, 38, .05) 76%), url("${heroSlides[heroSlide].image}")` }} />
         <div className="hero-copy">
