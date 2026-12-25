@@ -132,3 +132,7 @@ service/handler/   Saga handlers
 outbox/            Durable event storage, relay and delivery tracking
 saga/              Event publisher, consumer and processor
 ```
+
+### Render free demo
+
+`Dockerfile.render` runs the Spring API, bundled UI, an in-memory H2 database and a local Redis process on one free web service. Select Docker and set the Dockerfile path to `Dockerfile.render` when creating a Render web service. This is a disposable demonstration. Render can spin the service down after inactivity, and all bookings are lost on restart or spin-down. Use the MySQL/Redis Compose deployment for persistent data. The free service has no uptime guarantee.

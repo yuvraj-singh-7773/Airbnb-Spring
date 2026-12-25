@@ -1,0 +1,28 @@
+FROM node:22-alpine AS frontend
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+ENV VITE_REQUIRE_API=true
+RUN npm run build
+
+FROM eclipse-temurin:17-jdk-jammy AS build
+WORKDIR /app
+COPY gradlew settings.gradle build.gradle ./
+COPY gradle/ gradle/
+COPY src/ src/
+COPY --from=frontend /app/frontend/dist/ frontend/dist/
+RUN chmod +x gradlew && ./gradlew bootJar -PincludeFrontend --no-daemon -x test
+
+FROM eclipse-temurin:17-jre-jammy
+RUN apt-get update && apt-get install -y --no-install-recommends redis-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app && useradd --system --gid app --create-home app
+WORKDIR /app
+COPY --from=build /app/build/libs/AirbnbBookingSpring-0.0.1-SNAPSHOT.jar app.jar
+COPY deploy/render-start.sh /app/start.sh
+USER app
+ENV SPRING_PROFILES_ACTIVE=demo,render-demo DEMO_HOST_ENABLED=false
+ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx256m -XX:+UseSerialGC"
+EXPOSE 8080
+ENTRYPOINT ["sh", "/app/start.sh"]

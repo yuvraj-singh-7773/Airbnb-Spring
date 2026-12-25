@@ -201,7 +201,8 @@ function App() {
       setMode('preview'); setHostEnabled(true); setGuestId(1)
       return () => { active = false }
     }
-    api<Listing[]>('/listings', { signal: AbortSignal.timeout(4000) }).then(data => {
+    const requireApi = import.meta.env.VITE_REQUIRE_API === 'true'
+    api<Listing[]>('/listings', { signal: AbortSignal.timeout(requireApi ? 120000 : 4000) }).then(data => {
       if (active) {
         setListings(data); setMode('live')
         api<{ id: number }>('/demo/guest').then(guest => { if (active) setGuestId(guest.id) }).catch(() => {})
@@ -209,7 +210,10 @@ function App() {
           if (active) { setHostEnabled(true); setHostListings(host) }
         }).catch(() => {})
       }
-    }).catch(() => { if (active) { setMode('preview'); setHostEnabled(true); setGuestId(1) } })
+    }).catch(() => {
+      if (active && requireApi) { setMode('loading'); setNotice('The demo server is unavailable. Please refresh to retry.') }
+      else if (active) { setMode('preview'); setHostEnabled(true); setGuestId(1) }
+    })
     return () => { active = false }
   }, [])
   useEffect(() => { localStorage.setItem('roamora-preview-catalog', JSON.stringify(previewCatalog)) }, [previewCatalog])
