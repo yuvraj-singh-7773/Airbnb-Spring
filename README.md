@@ -68,7 +68,11 @@ Use `CANCELLED` to cancel a pending booking. Updates are processed asynchronousl
 
 A listing-wide Redis lease uses a unique token and expires after two minutes. Release checks the token atomically. A MySQL row lock also serializes reservation writes for the same listing. The lease is released after the transaction completes.
 
-Saga messages use the `saga:events` Redis list. Failed messages are moved to `saga:failed` for investigation. Publishing after database commit avoids exposing uncommitted changes, but the queue is not a durable transactional outbox. Redis outages or process crashes can require manual reconciliation of pending bookings and failed messages.
+Saga events are written to the MySQL `outbox_event` table in the same transaction as the associated change. A scheduled relay sends due events to the Redis `saga:events` list. Events remain eligible for redelivery until processing and acknowledgement commit together. The consumer locks the outbox row and skips events already processed.
+
+Redis publication is retried after five seconds on failure. Unacknowledged events are republished after 30 seconds. Processing failures are retried with increasing delays and marked failed after five attempts. Inspect `failed_at`, `processing_failures` and `last_error` in the outbox to investigate. After correcting the cause, clear those fields and set `next_attempt_at` to the current time to retry a failed row. Retain or archive processed rows according to your operational needs.
+
+The relay uses Redis as its transport. Delivery is at least once and handlers must remain idempotent. Drain or reconcile messages from the older Redis-only implementation before upgrading, since they have no matching outbox rows.
 
 ## Verification
 
@@ -84,5 +88,6 @@ repositories/      MySQL and Redis access
 service/           Booking and idempotency services
 service/concurrency/  Redis locking
 service/handler/   Saga handlers
+outbox/            Durable event storage, relay and delivery tracking
 saga/              Event publisher, consumer and processor
 ```

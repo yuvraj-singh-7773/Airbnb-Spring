@@ -1,5 +1,6 @@
 package com.example.AirbnbBookingSpring.saga;
 
+import com.example.AirbnbBookingSpring.outbox.OutboxDeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -13,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 public class SagaEventConsumer {
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
-    private final SagaEventProcessor sagaEventProcessor;
+    private final OutboxDeliveryService delivery;
 
     @Scheduled(fixedDelay = 500)
     public void consumeEvents() {
@@ -21,12 +22,22 @@ public class SagaEventConsumer {
         if (eventJson == null) {
             return;
         }
+        SagaEvent event;
         try {
-            SagaEvent event = objectMapper.readValue(eventJson, SagaEvent.class);
-            sagaEventProcessor.processEvent(event);
-        } catch (Exception e) {
-            log.error("Failed to process saga event", e);
+            event = objectMapper.readValue(eventJson, SagaEvent.class);
+            if (event.getSagaId() == null) {
+                throw new IllegalArgumentException("Missing saga ID");
+            }
+        } catch (RuntimeException e) {
+            log.error("Invalid saga message", e);
             redisTemplate.opsForList().rightPush("saga:failed", eventJson);
+            return;
+        }
+        try {
+            delivery.process(event.getSagaId());
+        } catch (RuntimeException e) {
+            log.error("Failed to process outbox event {}", event.getSagaId(), e);
+            delivery.recordFailure(event.getSagaId(), e);
         }
     }
 }
