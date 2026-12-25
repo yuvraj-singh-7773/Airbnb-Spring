@@ -25,4 +25,10 @@ public class Airbnb {
     @Column(nullable = false)
     private Long pricePerNight;
 
+    private String category;
+
+    private String imageKey;
+
+    private Integer maxGuests;
+
 }

@@ -21,4 +21,6 @@ public interface BookingWriteRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByAirbnbId(Long airbnbId);
 
     Optional<Booking> findByIdempotencyKey(String idempotencyKey);
+
+    Optional<Booking> findByIdAndIdempotencyKey(Long id, String idempotencyKey);
 }

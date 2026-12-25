@@ -36,3 +36,12 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Container builds can bundle the compiled frontend without requiring Node for normal Gradle builds.
+if (project.hasProperty('includeFrontend')) {
+    tasks.named('processResources') {
+        from('frontend/dist') {
+            into 'static'
+        }
+    }
+}

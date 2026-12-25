@@ -35,6 +35,47 @@ Keep credentials in your environment or a local secret manager. For an existing 
 ./gradlew bootRun
 ```
 
+## Roamora frontend
+
+The responsive React and TypeScript frontend includes destination and date search, category filters, saved stays, booking creation, trip confirmation and cancellation, and a demo host studio.
+
+For a connected local demo, start MySQL and Redis, create the database described above, then run the backend with the demo profile.
+
+```bash
+SPRING_PROFILES_ACTIVE=demo ./gradlew bootRun
+```
+
+In another terminal run the frontend.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite proxies API requests to `http://localhost:8080`. Set `BACKEND_URL` when starting Vite if your backend runs elsewhere. The demo profile inserts three sample listings and a demo guest when they are missing, preserving existing records. It also enables the host editor. Without a reachable backend, the UI enters clearly labeled local preview mode and stores demo changes on the device.
+
+The demo resolves the seeded guest ID from the database and stores booking keys on the device for trip management. The host editor is available only under the `demo` profile and has no authentication. Do not enable that profile on a public deployment. Production use requires authenticated guests and hosts, authorization and secure credential handling.
+
+Build the frontend with `npm run build` from `frontend/`. The output is in `frontend/dist/`. `npm run preview` serves the built frontend and proxies API calls using the same `BACKEND_URL` setting.
+
+## Hosting
+
+The [Roamora interactive preview](https://yuvraj-singh-7773.github.io/Airbnb-Spring/) is a static GitHub Pages build. It uses browser-local demo data and does not connect to MySQL, Redis or Spring Boot.
+
+For the full stack, use the included Docker Compose deployment on a VM. Copy `.env.example` to `.env`, set two strong, different database passwords and set `SITE_ADDRESS` to a domain that resolves to the VM. Then run
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Caddy terminates HTTPS. Only ports 80 and 443 need to be publicly reachable. MySQL and Redis stay on the private Compose network and use named volumes. The demo host editor is disabled in this deployment. The guest booking flow remains a demonstration and has no account authentication.
+
+An OCI Always Free Ampere A1 VM is one possible zero-cost host if your tenancy has capacity and stays within the current free quotas. Check the [Always Free limits and idle reclamation policy](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) before provisioning. Free capacity and terms can change, and idle instances can be reclaimed. No free deployment guarantees 365 days of uptime. Back up MySQL to a separate location and monitor disk usage and availability.
+
+GitHub Pages is rebuilt by the `Publish Roamora interactive preview` workflow on pushes to `main`. The full-stack Compose deployment requires a separately provisioned VM and DNS.
+
 ## Booking API
 
 The API requires existing listing records in the `airbnb` table. There are no listing or user management endpoints in this project.

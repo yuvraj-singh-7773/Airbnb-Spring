@@ -12,6 +12,8 @@ import java.util.Optional;
 
 @Repository
 public interface AirbnbWriteRepository extends JpaRepository<Airbnb,Long> {
+    Optional<Airbnb> findByNameAndLocation(String name, String location);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Airbnb a where a.id = :id")
     Optional<Airbnb> findByIdWithLock(@Param("id") Long id);
