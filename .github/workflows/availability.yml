@@ -1,6 +1,9 @@
 name: Roamora availability
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/availability.yml']
   schedule:
     - cron: '2-57/5 * * * *'
   workflow_dispatch:
