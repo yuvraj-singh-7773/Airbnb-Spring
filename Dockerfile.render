@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends redis-server \
 WORKDIR /app
 COPY --from=build /app/build/libs/AirbnbBookingSpring-0.0.1-SNAPSHOT.jar app.jar
 COPY deploy/render-start.sh /app/start.sh
+COPY deploy/supabase-ca.crt /app/supabase-ca.crt
 USER app
 ENV SPRING_PROFILES_ACTIVE=demo,render-demo DEMO_HOST_ENABLED=false
 ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx256m -XX:+UseSerialGC"

@@ -73,6 +73,7 @@ class BookingServiceTest {
                     && list.stream().allMatch(row -> Long.valueOf(3).equals(row.getBookingId()));
         }));
         verifyNoInteractions(cache);
+        verify(events).publishEvent(eq("BOOKING_CREATED"), eq("CREATE_BOOKING"), anyMap());
         verify(lock, never()).close();
         TransactionSynchronizationUtils.triggerAfterCommit();
         TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_COMMITTED);

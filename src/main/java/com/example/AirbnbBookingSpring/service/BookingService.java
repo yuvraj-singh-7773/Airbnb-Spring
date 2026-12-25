@@ -86,6 +86,8 @@ public class BookingService implements IBookingService {
             reserved.add(availability);
         }
         availabilityWriteRepository.saveAll(reserved);
+        sagaEventPublisher.publishEvent("BOOKING_CREATED", "CREATE_BOOKING",
+                Map.of("bookingId", booking.getId(), "airbnbId", airbnb.getId()));
         AfterCommit.run(() -> redisWriteRepository.writeBookingReadModel(booking));
         return booking;
     }

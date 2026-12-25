@@ -354,7 +354,7 @@ function App() {
     </header>
     <main className="page-shell">
       {import.meta.env.VITE_EPHEMERAL_DEMO === 'true' && <p className="demo-disclaimer" role="note">
-        Public demo · Bookings are temporary and may disappear when the free server sleeps or restarts.
+        Public demo · Please do not enter personal information. Demo bookings may be reset.
         {mode === 'loading' && ' Connecting to the server can take several minutes.'}
       </p>}
       {view === 'explore' && <section className="hero">

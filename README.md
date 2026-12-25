@@ -135,4 +135,8 @@ saga/              Event publisher, consumer and processor
 
 ### Render free demo
 
-`Dockerfile.render` runs the Spring API, bundled UI, an in-memory H2 database and a local Redis process on one free web service. Select Docker and set the Dockerfile path to `Dockerfile.render` when creating a Render web service. This is a disposable demonstration. Render can spin the service down after inactivity, and all bookings are lost on restart or spin-down. Use the MySQL/Redis Compose deployment for persistent data. The free service has no uptime guarantee.
+`Dockerfile.render` runs the Spring API, bundled UI and a local Redis process on one free web service. Set `DB_PASSWORD` as a secret environment variable in Render to enable the dedicated Supabase PostgreSQL profile. The profile verifies the database certificate and stores bookings and outbox events in the `roamora` schema. Without this variable the service uses disposable in-memory H2 storage.
+
+The `/health/ready` endpoint checks PostgreSQL, Redis and outbox delivery. The availability workflow checks it approximately every five minutes and fails if storage is not persistent. GitHub can delay scheduled jobs and disables schedules after 60 days of repository inactivity. Render Free shares 750 monthly instance hours across a workspace. Neither monitoring nor free hosting guarantees continuous uptime.
+
+Redis is ephemeral on this deployment. The database outbox republishes unacknowledged events after Redis restarts. Supabase Free projects can pause after low activity, and free-tier backups should be exported separately. Keep database credentials in Render's environment settings.

@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, String> {
+    long countByFailedAtIsNotNull();
+
+    long countByProcessedAtIsNullAndFailedAtIsNullAndCreatedAtBefore(Instant cutoff);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from OutboxEvent e where e.id = :id")
     Optional<OutboxEvent> findByIdForUpdate(@Param("id") String id);
