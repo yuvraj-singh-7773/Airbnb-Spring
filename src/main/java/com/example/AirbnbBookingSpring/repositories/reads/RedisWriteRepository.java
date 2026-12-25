@@ -2,11 +2,13 @@ package com.example.AirbnbBookingSpring.repositories.reads;
 
 import com.example.AirbnbBookingSpring.models.Booking;
 import com.example.AirbnbBookingSpring.models.readModels.BookingReadModel;
-import lombok.Data;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
 import org.springframework.data.redis.core.RedisTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-@Data
+@Repository
+@RequiredArgsConstructor
 public class RedisWriteRepository {
     private final ObjectMapper objectMapper;
     private final RedisTemplate<String, String> redisTemplate;

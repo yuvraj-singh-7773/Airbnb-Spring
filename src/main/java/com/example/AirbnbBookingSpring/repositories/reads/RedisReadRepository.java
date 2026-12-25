@@ -71,7 +71,7 @@ public class RedisReadRepository {
     public List<AirbnbReadModel> findAllAirbnbs() {
         Set<String> keys = redisTemplate.keys(AIRBNB_KEY_PREFIX + "*");
 
-        if (keys.isEmpty() || keys == null) {
+        if (keys == null || keys.isEmpty()) {
             return List.of(); // empty list
         }
         return keys.stream()
@@ -93,7 +93,7 @@ public class RedisReadRepository {
 
         Set<String> keys = redisTemplate.keys(BOOKING_KEY_PREFIX + "*");
 
-        if(keys == null || keys.isEmpty()) {
+        if(idempotencyKey == null || keys == null || keys.isEmpty()) {
             return null;
         }
 

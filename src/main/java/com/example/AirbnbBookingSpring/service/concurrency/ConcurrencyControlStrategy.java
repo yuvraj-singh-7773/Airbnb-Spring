@@ -6,9 +6,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface ConcurrencyControlStrategy {
+    AvailabilityLock lockAndCheckAvailability(Long airbnbId, LocalDate checkInDate, LocalDate checkOutDate, Long userId);
 
-    void releaseLock(Long airbnbId, LocalDate checkInDate, LocalDate checkOutDate);
-
-
-    List<Availability>lockAndCheckAvailability(Long airbnbId, LocalDate checkInDate, LocalDate checkOutDate, Long userId);
+    interface AvailabilityLock extends AutoCloseable {
+        List<Availability> availabilities();
+        @Override
+        void close();
+    }
 }

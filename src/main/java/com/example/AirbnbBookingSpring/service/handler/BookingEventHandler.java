@@ -1,67 +1,43 @@
 package com.example.AirbnbBookingSpring.service.handler;
 
 import com.example.AirbnbBookingSpring.models.Booking;
+import com.example.AirbnbBookingSpring.repositories.reads.RedisWriteRepository;
 import com.example.AirbnbBookingSpring.repositories.writes.BookingWriteRepository;
 import com.example.AirbnbBookingSpring.saga.SagaEvent;
 import com.example.AirbnbBookingSpring.saga.SagaEventPublisher;
+import com.example.AirbnbBookingSpring.service.AfterCommit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDate;
-import java.util.Map;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class BookingEventHandler {
     private final BookingWriteRepository bookingWriteRepository;
     private final SagaEventPublisher sagaEventPublisher;
+    private final RedisWriteRepository redisWriteRepository;
 
-
-    public void handleBookingConfirmRequested(SagaEvent sagaEvent) {
-        try {
-            Map<String, Object> payload = sagaEvent.getPayload();
-            Long bookingId = Long.valueOf(payload.get("bookingId").toString());
-            Long airbnbId = Long.valueOf(payload.get("airbnbId").toString());
-            LocalDate checkInDate = LocalDate.parse(payload.get("checkInDate").toString());
-            LocalDate checkOutDate = LocalDate.parse(payload.get("checkOutDate").toString());
-
-
-            Booking booking = bookingWriteRepository.findById(bookingId).orElseThrow(() -> new RuntimeException("Booking not found")); // READ
-
-            booking.setBookingStatus(Booking.BookingStatus.CONFIRMED);
-            bookingWriteRepository.save(booking);
-
-            sagaEventPublisher.publishEvent("BOOKING_CONFIRMED","CONFIRM_BOOKING",
-                    Map.of("bookingId", bookingId, "airbnbId", airbnbId, "checkInDate", checkInDate.toString(), "checkOutDate", checkOutDate.toString())
-            );
-        } catch (Exception e) {
-            Map<String, Object> payload = sagaEvent.getPayload();
-            sagaEventPublisher.publishEvent("BOOKING_COMPENSATED", "COMPENSATE_BOOKING", payload);
-            throw new RuntimeException("Failed to confirm booking", e);
-        }
-
+    @Transactional
+    public void handleBookingConfirmRequested(SagaEvent event) {
+        complete(event, Booking.BookingStatus.CONFIRMED, "BOOKING_CONFIRMED", "CONFIRM_BOOKING");
     }
 
-    public void handleBookingCancelRequested(SagaEvent sagaEvent) {
-        try {
-            Map<String, Object> payload = sagaEvent.getPayload();
-            Long bookingId = Long.valueOf(payload.get("bookingId").toString());
-            Long airbnbId = Long.valueOf(payload.get("airbnbId").toString());
-            LocalDate checkInDate = LocalDate.parse(payload.get("checkInDate").toString());
-            LocalDate checkOutDate = LocalDate.parse(payload.get("checkOutDate").toString());
+    @Transactional
+    public void handleBookingCancelRequested(SagaEvent event) {
+        complete(event, Booking.BookingStatus.CANCELLED, "BOOKING_CANCELLED", "CANCEL_BOOKING");
+    }
 
-            Booking booking = bookingWriteRepository.findById(bookingId).orElseThrow(() -> new RuntimeException("Booking not found"));
-            booking.setBookingStatus(Booking.BookingStatus.CANCELLED);
-            bookingWriteRepository.save(booking);
-
-            sagaEventPublisher.publishEvent("BOOKING_CANCELLED","CANCEL_BOOKING",
-                    Map.of("bookingId", bookingId, "airbnbId", airbnbId, "checkInDate", checkInDate.toString(), "checkOutDate", checkOutDate.toString())
-            );
-
-        } catch (Exception e) {
-            Map<String, Object> payload = sagaEvent.getPayload();
-            sagaEventPublisher.publishEvent("BOOKING_COMPENSATED", "COMPENSATE_BOOKING", payload);
-            throw new RuntimeException("Failed to cancel booking", e);
+    private void complete(SagaEvent event, Booking.BookingStatus expected, String eventType, String step) {
+        Long bookingId = Long.valueOf(event.getPayload().get("bookingId").toString());
+        Booking booking = bookingWriteRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new IllegalStateException("Booking not found"));
+        // Duplicate or superseded requests must not change a completed booking.
+        if (booking.getBookingStatus() != Booking.BookingStatus.PENDING) {
+            return;
         }
+        booking.setBookingStatus(expected);
+        bookingWriteRepository.save(booking);
+        AfterCommit.run(() -> redisWriteRepository.writeBookingReadModel(booking));
+        sagaEventPublisher.publishEvent(eventType, step, event.getPayload());
     }
 }

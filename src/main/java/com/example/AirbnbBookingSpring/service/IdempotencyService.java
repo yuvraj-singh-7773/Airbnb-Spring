@@ -20,7 +20,7 @@ public class IdempotencyService implements IIdempotencyService{
 
     @Override
     public boolean isIdempotencyKeyUsed(String idempotencyKey) {
-        return false;
+        return findBookingByIdempotencyKey(idempotencyKey).isPresent();
     }
 
     @Override

@@ -1,6 +1,6 @@
 package com.example.AirbnbBookingSpring.saga;
 
-
+import com.example.AirbnbBookingSpring.service.AfterCommit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -13,15 +13,12 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class SagaEventPublisher {
-
-    private static final String SAGA_QUEUE = "saga:events";
-
+    public static final String SAGA_QUEUE = "saga:events";
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
 
-
     public void publishEvent(String eventType, String step, Map<String, Object> payload) {
-        SagaEvent sagaEvent = SagaEvent.builder()
+        SagaEvent event = SagaEvent.builder()
                 .sagaId(UUID.randomUUID().toString())
                 .eventType(eventType)
                 .step(step)
@@ -29,11 +26,7 @@ public class SagaEventPublisher {
                 .timestamp(LocalDateTime.now())
                 .status(SagaEvent.SagaStatus.PENDING.name())
                 .build();
-
-        try {
-            String eventJson = objectMapper.writeValueAsString(sagaEvent);
-            redisTemplate.opsForList().rightPush(SAGA_QUEUE, eventJson);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to publish saga event", e);
-        }
+        String eventJson = objectMapper.writeValueAsString(event);
+        AfterCommit.run(() -> redisTemplate.opsForList().rightPush(SAGA_QUEUE, eventJson));
+    }
 }

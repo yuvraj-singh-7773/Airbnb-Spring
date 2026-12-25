@@ -1,85 +1,88 @@
 # Airbnb Booking Backend
 
-A Spring Boot booking backend in progress, exploring availability checks, Redis locking, and a saga-oriented booking workflow with MySQL persistence.
+Spring Boot booking service with MySQL persistence, Redis locks and read models, and a Redis-backed saga consumer.
 
-## Current scope
+## Requirements
 
-- JPA models for properties, users, bookings, and availability
-- A booking service for validating dates and calculating the total price
-- Redis lock strategy for checking availability
-- Redis read-model repository and saga event components
-
-The repository currently contains service-layer work without REST controllers. The booking update method is unimplemented, and the create-booking service currently looks up the property with `findById(null)`. Some service and event source files are incomplete. These areas need completion before an end-to-end booking can run.
-
-## Design
-
-```mermaid
-flowchart LR
-    Service[Booking service] --> Lock[Redis lock strategy]
-    Service --> JPA[JPA repositories]
-    JPA --> MySQL[(MySQL)]
-    Service --> Read[Redis read models]
-    Events[Saga event components] --> Redis[(Redis)]
-    Lock --> Redis
-    Read --> Redis
-```
-
-The lock strategy checks booked availability and uses a Redis key with a timeout. The event publisher uses the `saga:events` Redis list. The diagram shows the intended component relationships.
-
-## Getting started
-
-### Requirements
-
-- JDK 17
-- MySQL with a database named `airbnb_booking`
-- Redis on port `6379`
+- JDK 17 or newer
+- MySQL and Redis
 - The included Gradle wrapper
 
-### Local configuration
+## Run locally
 
-1. Start MySQL and Redis, then create the database.
+Create a MySQL database named `airbnb_booking` and start Redis. The application creates or updates tables using Hibernate by default.
 
 ```sql
 CREATE DATABASE IF NOT EXISTS airbnb_booking;
 ```
 
-2. Configure the datasource in local Spring configuration or through `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. The intended JDBC URL is `jdbc:mysql://localhost:3306/airbnb_booking`. The checked-in URL uses an uppercase `JDBC` prefix, so override it with the URL above if the driver rejects it.
-3. Set `SPRING_DATA_REDIS_HOST` and `SPRING_DATA_REDIS_PORT` if Redis is not on localhost. Keep credentials out of commits.
+Set environment variables as needed before starting the application.
 
-### Build and run
+| Variable | Default |
+| --- | --- |
+| `DB_URL` | `jdbc:mysql://localhost:3306/airbnb_booking` |
+| `DB_USERNAME` | `root` |
+| `DB_PASSWORD` | Empty |
+| `REDIS_HOST` | `localhost` |
+| `REDIS_PORT` | `6379` |
+| `PORT` | `8080` |
+| `DDL_AUTO` | `update` |
+
+Keep credentials in your environment or a local secret manager. For an existing database, back up and migrate the old availability table before starting. The current model uses a numeric `airbnb_id`, a `date` column and a nullable `booking_id`, with a unique constraint on the listing and date. Hibernate schema updates cannot safely convert old data or remove obsolete columns.
 
 ```bash
-./gradlew compileJava
+./gradlew clean build
 ./gradlew bootRun
 ```
 
-The configured HTTP port is `3000`. The current source has incomplete classes, so compilation or startup may require implementation work first. No public booking HTTP endpoint is defined yet.
+## Booking API
 
-## Booking request model
+The API requires existing listing records in the `airbnb` table. There are no listing or user management endpoints in this project.
 
-`CreateBookingRequest` contains the following fields.
+Create a booking with `POST /api/v1/bookings`. Supply future or current dates and a checkout date after check-in.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `airbnbId` | Long | Property identifier |
-| `userId` | Long | Guest identifier |
-| `checkInDate` | LocalDate | Check-in date |
-| `checkOutDate` | LocalDate | Check-out date |
+```json
+{
+  "airbnbId": 1,
+  "userId": 1,
+  "checkInDate": "2027-06-10",
+  "checkOutDate": "2027-06-13"
+}
+```
 
-The service calculates nights between the dates and multiplies by the property's nightly price.
+The response contains the booking ID, generated `idempotencyKey`, price and `PENDING` status. Checkout is exclusive. The service reserves each night immediately and calculates the total from the nightly price.
+
+Use `PUT /api/v1/bookings` with the ID and key from the response to request confirmation or cancellation.
+
+```json
+{
+  "id": 1,
+  "idempotencyKey": "key-from-create-response",
+  "bookingStatus": "CONFIRMED"
+}
+```
+
+Use `CANCELLED` to cancel a pending booking. Updates are processed asynchronously by the saga consumer, so the immediate response can still be `PENDING`. The consumer updates the database and Redis read model. Cancellation releases only the nights belonging to that booking. Invalid dates return 400, unknown bookings or listings return 404, and unavailable dates or updates to completed bookings return 409.
+
+## Concurrency and events
+
+A listing-wide Redis lease uses a unique token and expires after two minutes. Release checks the token atomically. A MySQL row lock also serializes reservation writes for the same listing. The lease is released after the transaction completes.
+
+Saga messages use the `saga:events` Redis list. Failed messages are moved to `saga:failed` for investigation. Publishing after database commit avoids exposing uncommitted changes, but the queue is not a durable transactional outbox. Redis outages or process crashes can require manual reconciliation of pending bookings and failed messages.
+
+## Verification
+
+`./gradlew clean build` runs the unit tests. For runtime verification, start MySQL and Redis, seed a listing with a nightly price, then exercise both API endpoints with future dates. Check overlapping stays, adjacent stays, cancellation, and concurrent requests for the same listing.
 
 ## Project layout
 
 ```text
-src/main/java/com/example/AirbnbBookingSpring/
-  models/           JPA models and read models
-  repositories/     MySQL and Redis repositories
-  service/          Booking and idempotency services
-  service/concurrency/  Availability locking
-  saga/             Event publishing and processing
-  service/handler/  Booking and availability handlers
+controllers/       Booking HTTP endpoints
+dtos/              Request models
+models/            JPA entities and Redis read models
+repositories/      MySQL and Redis access
+service/           Booking and idempotency services
+service/concurrency/  Redis locking
+service/handler/   Saga handlers
+saga/              Event publisher, consumer and processor
 ```
-
-## Verification
-
-Run `./gradlew test` after configuring the required services and completing the unfinished source. Review the service implementation before relying on booking concurrency or idempotency guarantees.
