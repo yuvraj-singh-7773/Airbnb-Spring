@@ -24,10 +24,11 @@ public class ListingController {
     private final AvailabilityWriteRepository availability;
 
     public record Listing(Long id, String name, String location, String description, Long pricePerNight,
-                          String category, String imageKey, Integer maxGuests) {
+                          String category, String imageKey, Integer maxGuests, Double rating, String badge, Boolean petsAllowed) {
         static Listing from(Airbnb listing) {
             return new Listing(listing.getId(), listing.getName(), listing.getLocation(), listing.getDescription(),
-                    listing.getPricePerNight(), listing.getCategory(), listing.getImageKey(), listing.getMaxGuests());
+                    listing.getPricePerNight(), listing.getCategory(), listing.getImageKey(), listing.getMaxGuests(),
+                    listing.getRating(), listing.getBadge(), listing.getPetsAllowed());
         }
     }
 
@@ -35,7 +36,8 @@ public class ListingController {
     public List<Listing> search(@RequestParam(required = false) String location,
                                 @RequestParam(required = false) LocalDate checkIn,
                                 @RequestParam(required = false) LocalDate checkOut,
-                                @RequestParam(required = false) Integer guests) {
+                                @RequestParam(required = false) Integer guests,
+                                @RequestParam(required = false) Boolean pets) {
         if ((checkIn == null) != (checkOut == null)
                 || (checkIn != null && (checkIn.isBefore(LocalDate.now()) || !checkIn.isBefore(checkOut)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide a valid future date range");
@@ -47,6 +49,7 @@ public class ListingController {
         return listings.findAll(Sort.by("id")).stream()
                 .filter(l -> query.isEmpty() || (l.getLocation() != null && l.getLocation().toLowerCase(Locale.ROOT).contains(query)))
                 .filter(l -> guests == null || l.getMaxGuests() == null || l.getMaxGuests() >= guests)
+                .filter(l -> !Boolean.TRUE.equals(pets) || Boolean.TRUE.equals(l.getPetsAllowed()))
                 .filter(l -> checkIn == null || availability.countByAirbnbIdAndDateBetweenAndBookingIdIsNotNull(
                         l.getId(), checkIn, checkOut.minusDays(1)) == 0)
                 .map(Listing::from)

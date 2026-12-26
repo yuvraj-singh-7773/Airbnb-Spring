@@ -1,18 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowRight, ArrowUpRight, CalendarDays, Check, Compass, Heart,
-  House, LayoutDashboard, MapPin, Pencil, Plus, Search, Sparkles, Luggage, Sun, Trees, Users, Waves, X,
+  ArrowRight, ArrowUpRight, CalendarDays, Check, Heart, House, LayoutDashboard, Luggage,
+  MapPin, Pencil, Plus, Sparkles, Users, X, Star, Waves, Landmark, Castle, Building2,
+  Trees, Mountain, Wheat, Palmtree, Sun, LayoutGrid,
 } from 'lucide-react'
-import hero from './assets/hero.webp'
-import coast from './assets/coast.webp'
-import cabin from './assets/cabin.webp'
-import desert from './assets/desert.webp'
+import { Brand, HavenlyHeader, type Discovery, type Layout, type AccountView } from './HavenlyHeader'
+import { SearchWidget, type SearchValues } from './SearchWidget'
+import { DiscoveryCollections } from './DiscoveryCollections'
+import santorini from './assets/santorini.webp'
+import alpine from './assets/alpine.webp'
+import pool from './assets/pool-villa.webp'
+import garden from './assets/garden.webp'
+import resort from './assets/resort.webp'
+import interior from './assets/interior.webp'
+import coastalHouse from './assets/coastal-house.webp'
+import hotel from './assets/hotel.webp'
+import villaView from './assets/villa-view.webp'
+import lodge from './assets/lodge.webp'
 import './styles.css'
 
 type Listing = {
   id: number; name: string; location: string; description: string; pricePerNight: number
   category: string | null; imageKey: string | null; maxGuests: number | null
+  rating?: number | null; badge?: string | null; petsAllowed?: boolean | null
 }
 type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED'
 type Booking = {
@@ -20,26 +31,30 @@ type Booking = {
   bookingStatus: BookingStatus; checkInDate: string; checkOutDate: string
 }
 type Trip = { booking: Booking; listing: Listing; preview: boolean; requested?: 'CONFIRMED' | 'CANCELLED' }
-type SearchValues = { location: string; checkIn: string; checkOut: string; guests: string }
 type View = 'explore' | 'saved' | 'trips' | 'host'
 type HostFields = { name: string; location: string; description: string; pricePerNight: number; maxGuests: number; category: string; imageKey: string }
 
-const photos: Record<string, string> = { coast, cabin, desert }
-const heroSlides = [
-  { image: hero, location: 'Amalfi Coast, Italy', title: 'Mediterranean escape' },
-  { image: cabin, location: 'Mount Hood, Oregon', title: 'Forest hideaway' },
-  { image: desert, location: 'Joshua Tree, California', title: 'Desert retreat' },
-]
+const photos: Record<string, string> = {
+  coast: santorini, cabin: alpine, desert: garden, santorini, 'pool-villa': pool, garden,
+  resort, interior, 'coastal-house': coastalHouse, hotel, 'villa-view': villaView, lodge, alpine,
+}
 const demoListings: Listing[] = [
-  { id: 1, name: 'Villa Bellavista', location: 'Amalfi Coast, Italy', description: 'A sun-drenched coastal villa with a private infinity pool and sweeping Mediterranean views.', pricePerNight: 285, category: 'Coastal', imageKey: 'coast', maxGuests: 6 },
-  { id: 2, name: 'Hemlock A-Frame', location: 'Mount Hood, Oregon', description: 'A secluded cedar cabin tucked into the pines, with a glowing fireplace and forest views.', pricePerNight: 195, category: 'Cabins', imageKey: 'cabin', maxGuests: 4 },
-  { id: 3, name: 'Desert Sol House', location: 'Joshua Tree, California', description: 'A peaceful desert hideaway with sculptural architecture and a private plunge pool.', pricePerNight: 245, category: 'Desert', imageKey: 'desert', maxGuests: 4 },
+  { id: 1, name: 'Oia Cliffside Terrace', location: 'Santorini, Greece', description: 'A whitewashed terrace overlooking the Aegean.', pricePerNight: 420, category: 'Coastal', imageKey: 'santorini', maxGuests: 4, rating: 4.96, badge: 'Guest Favorite' },
+  { id: 2, name: 'Azure Courtyard Villa', location: 'Paphos, Cyprus', description: 'A light-filled pool villa with shaded outdoor dining.', pricePerNight: 238, category: 'Coastal', imageKey: 'pool-villa', maxGuests: 6, rating: 4.91, badge: 'Architectural', petsAllowed: true },
+  { id: 3, name: 'Casa do Farol', location: 'Algarve, Portugal', description: 'A contemporary coastal hideaway with a sun terrace.', pricePerNight: 186, category: 'Coastal', imageKey: 'coastal-house', maxGuests: 4, rating: 4.89, badge: 'Guest Favorite', petsAllowed: true },
+  { id: 4, name: 'Aegean Garden House', location: 'Paros, Greece', description: 'A secluded residence with a pool and breezy courtyard.', pricePerNight: 212, category: 'Coastal', imageKey: 'garden', maxGuests: 4, rating: 4.93, badge: 'Guest Favorite' },
+  { id: 5, name: 'Atlas Courtyard Riad', location: 'Marrakesh, Morocco', description: 'An intimate courtyard retreat with a shaded lounge.', pricePerNight: 128, category: 'Historic Riads', imageKey: 'interior', maxGuests: 4, rating: 4.88, badge: 'Guest Favorite' },
+  { id: 6, name: 'Pinewater Lodge', location: 'Tyrol, Austria', description: 'A timber lodge beside still water.', pricePerNight: 164, category: 'Cabins', imageKey: 'alpine', maxGuests: 4, rating: 4.94, badge: 'Guest Favorite', petsAllowed: true },
+  { id: 7, name: 'Form House', location: 'Kyoto, Japan', description: 'A minimal design residence with natural textures.', pricePerNight: 195, category: 'Design Icons', imageKey: 'villa-view', maxGuests: 2, rating: 4.95, badge: 'Architectural' },
+  { id: 8, name: 'Island Palm Residence', location: 'Langkawi, Malaysia', description: 'A tropical retreat with a pool and open-air spaces.', pricePerNight: 149, category: 'Islands', imageKey: 'resort', maxGuests: 4, rating: 4.92, badge: 'Architectural' },
 ]
 const categories = [
-  { name: 'All stays', icon: Compass }, { name: 'Coastal', icon: Waves },
-  { name: 'Cabins', icon: Trees }, { name: 'Desert', icon: Sun },
+  { name: 'Coastal', icon: Waves }, { name: 'Design Icons', icon: Landmark }, { name: 'Historic Riads', icon: Castle },
+  { name: 'Villas', icon: Building2 }, { name: 'Cabins', icon: Trees }, { name: 'Cave Homes', icon: Mountain },
+  { name: 'Countryside', icon: Wheat }, { name: 'Islands', icon: Palmtree }, { name: 'All stays', icon: LayoutGrid },
+  { name: 'Desert', icon: Sun },
 ]
-const emptySearch: SearchValues = { location: '', checkIn: '', checkOut: '', guests: '1' }
+const emptySearch: SearchValues = { location: '', checkIn: '', checkOut: '', guests: '2', pets: '0' }
 const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n)
 const localDate = () => {
   const d = new Date()
@@ -47,11 +62,12 @@ const localDate = () => {
 }
 const dateLabel = (date: string) => date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 const nightsBetween = (a: string, b: string) => a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 86400000)) : 0
-const photoFor = (listing: Listing) => photos[listing.imageKey || ''] || hero
+const photoFor = (listing: Listing) => photos[listing.imageKey || ''] || santorini
 function readStored<T>(key: string, fallback: T): T {
   try {
-    const previousKey = key.replace(/^roamora-/, 'stayfield-')
-    return JSON.parse(localStorage.getItem(key) || localStorage.getItem(previousKey) || 'null') ?? fallback
+    const previousKey = key.replace(/^havenly-/, 'roamora-')
+    const oldestKey = key.replace(/^havenly-/, 'stayfield-')
+    return JSON.parse(localStorage.getItem(key) || localStorage.getItem(previousKey) || localStorage.getItem(oldestKey) || 'null') ?? fallback
   } catch { return fallback }
 }
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -61,11 +77,6 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(errors[response.status] || 'The server could not complete the request. Please try again.')
   }
   return response.json() as Promise<T>
-}
-function Brand() {
-  return <span className="brand"><span className="brand-mark" aria-hidden="true">
-    <img src={`${import.meta.env.BASE_URL}roamora-mark.svg`} alt="" />
-  </span><span>Roamora<span className="brand-dot">.</span></span></span>
 }
 function Dialog({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -81,7 +92,7 @@ function HostEditor({ listing, onClose, onSave }: {
   const [fields, setFields] = useState<HostFields>({
     name: listing?.name || '', location: listing?.location || '', description: listing?.description || '',
     pricePerNight: listing?.pricePerNight || 200, maxGuests: listing?.maxGuests || 4,
-    category: listing?.category || 'Coastal', imageKey: listing?.imageKey || 'coast',
+    category: listing?.category || 'Coastal', imageKey: listing?.imageKey || 'santorini',
   })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -92,7 +103,7 @@ function HostEditor({ listing, onClose, onSave }: {
   }
   function selectCover(category: string, imageKey: string) { setFields({ ...fields, category, imageKey }) }
   return <Dialog onClose={onClose} label="Host listing editor">
-    <div className="dialog-photo host-photo" style={{ backgroundImage: `url("${photos[fields.imageKey] || hero}")` }}>
+    <div className="dialog-photo host-photo" style={{ backgroundImage: `url("${photos[fields.imageKey] || santorini}")` }}>
       <button className="close-button" onClick={onClose} aria-label="Close host editor"><X size={19} /></button>
       <span className="photo-tag"><House size={14} /> Cover preview</span>
     </div>
@@ -107,7 +118,7 @@ function HostEditor({ listing, onClose, onSave }: {
         <label>Max guests<input required type="number" min={1} max={100} value={fields.maxGuests} onChange={e => setFields({ ...fields, maxGuests: Number(e.target.value) })} /></label>
       </div>
       <div className="cover-options" aria-label="Cover style">
-        {[['Coastal', 'coast'], ['Cabins', 'cabin'], ['Desert', 'desert']].map(([category, key]) =>
+        {[['Coastal', 'santorini'], ['Design Icons', 'villa-view'], ['Historic Riads', 'interior'], ['Villas', 'pool-villa'], ['Cabins', 'alpine'], ['Cave Homes', 'interior'], ['Countryside', 'lodge'], ['Islands', 'resort'], ['Desert', 'desert']].map(([category, key]) =>
           <button type="button" key={key} className={fields.imageKey === key ? 'cover-selected' : ''} onClick={() => selectCover(category, key)}>{category}</button>)}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
@@ -158,38 +169,41 @@ function BookingDialog({ listing, search, preview, guestId, onClose, onBook }: {
     </form>
   </Dialog>
 }
-function StayCard({ listing, saved, onSave, onView }: { listing: Listing; saved: boolean; onSave: () => void; onView: () => void }) {
+function StayCard({ listing, saved, onSave, onView, eager }: { listing: Listing; saved: boolean; onSave: () => void; onView: () => void; eager: boolean }) {
   return <article className="stay-card">
     <div className="card-image">
-      <img src={photoFor(listing)} alt={`${listing.name} property`} />
-      <span className="photo-tag">{listing.category || 'Curated stay'}</span>
-      <button className={`heart-button ${saved ? 'is-saved' : ''}`} onClick={onSave} aria-label={saved ? `Remove ${listing.name} from saved` : `Save ${listing.name}`} aria-pressed={saved}><Heart size={19} fill={saved ? 'currentColor' : 'none'} /></button>
+      <button className="image-link" onClick={onView} aria-label={`View ${listing.name}`}><img src={photoFor(listing)} alt="" loading={eager ? "eager" : "lazy"} decoding="async" /></button>
+      {listing.badge && <span className="photo-tag">{listing.badge}</span>}
+      <button className={`heart-button ${saved ? 'is-saved' : ''}`} onClick={onSave}
+        aria-label={saved ? `Remove ${listing.name} from saved` : `Save ${listing.name}`} aria-pressed={saved}>
+        <Heart size={19} fill={saved ? 'currentColor' : 'none'} /></button>
     </div>
     <div className="card-content">
-      <div className="location"><MapPin size={15} /> {listing.location}</div>
-      <h3>{listing.name}</h3>
-      <p className="card-description">{listing.description}</p>
-      {listing.maxGuests && <div className="card-meta"><Users size={15} /> Up to {listing.maxGuests} guests</div>}
+      <div className="card-title-row"><h3><button onClick={onView}>{listing.name}</button></h3>
+        {listing.rating != null && <span className="rating" title="Illustrative demo rating"><Star size={14} fill="currentColor" /> {listing.rating.toFixed(2)}</span>}</div>
+      <div className="location"><MapPin size={14} /> {listing.location}</div>
       <div className="card-bottom"><div><strong>{money(listing.pricePerNight)}</strong><span> / night</span></div>
-        <button className="text-button" onClick={onView}>View stay <ArrowUpRight size={16} /></button></div>
+        <button className="text-button" onClick={onView} aria-label={`View ${listing.name} details`}><ArrowUpRight size={17} /></button></div>
     </div>
   </article>
 }
 function App() {
-  const [previewCatalog, setPreviewCatalog] = useState<Listing[]>(() => readStored('roamora-preview-catalog', demoListings))
+  const [previewCatalog, setPreviewCatalog] = useState<Listing[]>(() => readStored('havenly-preview-catalog', demoListings))
   const [listings, setListings] = useState<Listing[]>(previewCatalog)
   const [hostEnabled, setHostEnabled] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
   const [hostListings, setHostListings] = useState<Listing[]>([])
+  const [hostInfo, setHostInfo] = useState(false)
   const [hostEditor, setHostEditor] = useState<Listing | 'new' | null>(null)
   const [mode, setMode] = useState<'loading' | 'live' | 'preview'>('loading')
   const [view, setView] = useState<View>('explore')
-  const [heroSlide, setHeroSlide] = useState(0)
-  const [category, setCategory] = useState('All stays')
+  const [discovery, setDiscovery] = useState<Discovery>('explore')
+  const [layout, setLayout] = useState<Layout>(() => readStored('havenly-layout', 'C'))
+  const [category, setCategory] = useState('Coastal')
   const [form, setForm] = useState<SearchValues>(emptySearch)
   const [applied, setApplied] = useState<SearchValues>(emptySearch)
-  const [saved, setSaved] = useState<number[]>(() => readStored('roamora-saved', []))
-  const [trips, setTrips] = useState<Trip[]>(() => readStored('roamora-trips', []))
+  const [saved, setSaved] = useState<number[]>(() => readStored('havenly-saved', []))
+  const [trips, setTrips] = useState<Trip[]>(() => readStored('havenly-trips', []))
   const [selected, setSelected] = useState<Listing | null>(null)
   const [notice, setNotice] = useState('')
   const [searching, setSearching] = useState(false)
@@ -216,9 +230,10 @@ function App() {
     })
     return () => { active = false }
   }, [])
-  useEffect(() => { localStorage.setItem('roamora-preview-catalog', JSON.stringify(previewCatalog)) }, [previewCatalog])
-  useEffect(() => { localStorage.setItem('roamora-saved', JSON.stringify(saved)) }, [saved])
-  useEffect(() => { localStorage.setItem('roamora-trips', JSON.stringify(trips)) }, [trips])
+  useEffect(() => { localStorage.setItem('havenly-layout', JSON.stringify(layout)) }, [layout])
+  useEffect(() => { localStorage.setItem('havenly-preview-catalog', JSON.stringify(previewCatalog)) }, [previewCatalog])
+  useEffect(() => { localStorage.setItem('havenly-saved', JSON.stringify(saved)) }, [saved])
+  useEffect(() => { localStorage.setItem('havenly-trips', JSON.stringify(trips)) }, [trips])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(''), 4500)
@@ -243,7 +258,7 @@ function App() {
   }, [trips])
   function navigate(next: View) {
     if (next === 'explore' && view !== 'explore') void resetSearch()
-    setView(next); setCategory('All stays'); window.scrollTo({ top: 0, behavior: 'smooth' })
+    setView(next); setDiscovery('explore'); setCategory('Coastal'); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   function toggleSaved(id: number) {
     setSaved(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id])
@@ -261,17 +276,18 @@ function App() {
         if (form.location.trim()) params.set('location', form.location.trim())
         if (form.checkIn) { params.set('checkIn', form.checkIn); params.set('checkOut', form.checkOut) }
         params.set('guests', form.guests)
+        if (Number(form.pets) > 0) params.set('pets', 'true')
         const data = await api<Listing[]>('/listings?' + params)
         if (sequence !== searchSequence.current) return
         setListings(data)
       }
-      setApplied({ ...form }); setView('explore'); setCategory('All stays')
+      setApplied({ ...form }); setView('explore'); setDiscovery('explore'); setCategory('All stays')
       window.setTimeout(() => document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     } catch (err) { setNotice(err instanceof Error ? err.message : 'Search failed.') }
     finally { if (sequence === searchSequence.current) setSearching(false) }
   }
   async function resetSearch() {
-    setForm(emptySearch); setApplied(emptySearch); setCategory('All stays')
+    setForm(emptySearch); setApplied(emptySearch); setCategory('Coastal')
     if (mode === 'live') {
       try { setListings(await api<Listing[]>('/listings')) } catch { setNotice('Could not refresh listings.') }
     } else setListings(previewCatalog)
@@ -319,14 +335,14 @@ function App() {
     setHostEditor(null); setNotice(editing ? 'Stay updated.' : 'New stay added to the collection.')
   }
   const visible = useMemo(() => {
-    let result = listings
+    let result = [...listings].sort((a, b) => Number(b.rating != null) - Number(a.rating != null))
     if (view === 'saved') {
       // Saved IDs may have been filtered out by a search. The full catalog is refreshed when leaving search.
       result = result.filter(l => saved.includes(l.id))
     }
     if (mode === 'preview' && view === 'explore') {
       const q = applied.location.trim().toLowerCase()
-      result = result.filter(l => (!q || l.location.toLowerCase().includes(q)) && (l.maxGuests ?? Infinity) >= Number(applied.guests))
+      result = result.filter(l => (!q || l.location.toLowerCase().includes(q)) && (l.maxGuests ?? Infinity) >= Number(applied.guests) && (Number(applied.pets) === 0 || l.petsAllowed === true))
       if (applied.checkIn) result = result.filter(l => !trips.some(t => t.preview && t.listing.id === l.id && t.booking.bookingStatus !== 'CANCELLED'
         && t.booking.checkInDate < applied.checkOut && t.booking.checkOutDate > applied.checkIn))
     }
@@ -339,51 +355,39 @@ function App() {
     } else setListings(previewCatalog)
     navigate('saved')
   }
-  return <>
-    <header className="topbar">
-      <div className="nav-inner">
-        <button className="brand-button" onClick={() => navigate('explore')} aria-label="Roamora home"><Brand /></button>
-        <nav aria-label="Main navigation">
-          <button aria-label="Explore" className={view === 'explore' ? 'active' : ''} onClick={() => navigate('explore')}><Compass size={17} /> <span>Explore</span></button>
-          <button aria-label="Saved" className={view === 'saved' ? 'active' : ''} onClick={openSaved}><Heart size={17} /> <span>Saved</span>{saved.length > 0 && <b className="nav-count">{saved.length}</b>}</button>
-          <button aria-label="My trips" className={view === 'trips' ? 'active' : ''} onClick={() => navigate('trips')}><Luggage size={17} /> <span>My trips</span></button>
-          {hostEnabled && <button aria-label="Host studio" className={view === 'host' ? 'active' : ''} onClick={openHost}><LayoutDashboard size={17} /> <span>Host studio</span></button>}
-        </nav>
-        <div className="guest-pill"><span className="guest-avatar"><Users size={15} /></span><span>{mode === 'preview' ? 'Preview mode' : 'Guest space'}</span></div>
-      </div>
-    </header>
+  function discover(next: Discovery) {
+    if (next === 'explore' || next === 'unique') {
+      void resetSearch()
+      setView('explore'); setDiscovery(next); setCategory(next === 'unique' ? 'Design Icons' : 'Coastal')
+    } else { setView('explore'); setDiscovery(next) }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  function account(next: AccountView) {
+    if (next === 'saved') void openSaved()
+    else if (next === 'host') { if (hostEnabled) void openHost(); else setHostInfo(true) }
+    else navigate('trips')
+  }
+  function chooseCollection(next: string) {
+    void resetSearch(); setView('explore'); setDiscovery('explore'); setCategory(next)
+    window.setTimeout(() => document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' }), 50)
+  }
+  return <div className={`havenly-app layout-${layout.toLowerCase()}`}>
+    <HavenlyHeader discovery={view === 'explore' ? discovery : null} layout={layout} onLayout={setLayout} onDiscover={discover} onAccount={account}
+      hostEnabled={hostEnabled} savedCount={saved.length} pendingCount={trips.filter(t => t.requested).length} />
     <main className="page-shell">
-      {import.meta.env.VITE_EPHEMERAL_DEMO === 'true' && <p className="demo-disclaimer" role="note">
-        Public demo · Please do not enter personal information. Demo bookings may be reset.
-        {mode === 'loading' && ' Connecting to the server can take several minutes.'}
-      </p>}
-      {view === 'explore' && <section className="hero">
-        <div className="hero-background" style={{ backgroundImage: `linear-gradient(90deg, rgba(16, 39, 35, .82) 0%, rgba(20, 43, 38, .50) 39%, rgba(20, 43, 38, .05) 76%), url("${heroSlides[heroSlide].image}")` }} />
+      {import.meta.env.VITE_EPHEMERAL_DEMO === 'true' && mode === 'loading' && <p className="demo-disclaimer" role="status">Connecting to the booking service…</p>}
+      {view === 'explore' && discovery === 'explore' && <section className="hero">
         <div className="hero-copy">
-          <div className="hero-kicker"><Sparkles size={14} /> THE ROAMORA COLLECTION</div>
-          <h1>Stay somewhere <em>extraordinary.</em></h1>
-          <p>Discover design-led homes for your next escape.</p>
+          <div className="hero-kicker"><span /> THE HAVENLY COLLECTION</div>
+          <h1>Discover stays<br />{" "}worth the trip<span className="accent-period">.</span></h1>
+          <p>Curated boutique homes, architect-designed villas, and hidden retreats across the globe.</p>
         </div>
-        <div className="hero-feature">
-          <div className="feature-pin"><MapPin size={17} /></div>
-          <div className="feature-copy"><span>{heroSlides[heroSlide].title}</span><strong>{heroSlides[heroSlide].location}</strong></div>
-          <div className="slide-controls" aria-label="Featured destinations">
-            {heroSlides.map((slide, index) => <button key={slide.title} className={index === heroSlide ? 'current' : ''}
-              aria-label={`Show ${slide.title}`} aria-pressed={index === heroSlide} onClick={() => setHeroSlide(index)} />)}
-          </div>
-        </div>
-        <form className="search-panel" onSubmit={search}>
-          <label className="search-field destination"><span className="field-icon"><MapPin size={19} /></span><span><b>Destination</b>
-            <input placeholder="City or region" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} /></span></label>
-          <label className="search-field"><span className="field-icon"><CalendarDays size={19} /></span><span><b>Check in</b>
-            <input aria-label="Check in" type="date" min={localDate()} value={form.checkIn} onChange={e => setForm({ ...form, checkIn: e.target.value })} /></span></label>
-          <label className="search-field"><span className="field-icon"><CalendarDays size={19} /></span><span><b>Check out</b>
-            <input aria-label="Check out" type="date" min={form.checkIn || localDate()} value={form.checkOut} onChange={e => setForm({ ...form, checkOut: e.target.value })} /></span></label>
-          <label className="search-field guest-field"><span className="field-icon"><Users size={19} /></span><span><b>Guests</b>
-            <select value={form.guests} onChange={e => setForm({ ...form, guests: e.target.value })}>{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1} guest{i ? 's' : ''}</option>)}</select></span></label>
-          <button className="primary search-button" disabled={searching}><Search size={18} /> {searching ? 'Searching' : 'Search'}</button>
-        </form>
+        <div className="hero-photo"><img src={santorini} alt="Whitewashed terraces overlooking the Aegean Sea in Santorini" fetchPriority="high" />
+          <span className="hero-caption"><MapPin size={15} /> Santorini, Greece</span></div>
+        <SearchWidget form={form} setForm={setForm} onSearch={search} searching={searching} today={localDate()} />
       </section>}
+      {view === 'explore' && (discovery === 'experiences' || discovery === 'collections') &&
+        <DiscoveryCollections kind={discovery} onChoose={chooseCollection} />}
       {view === 'host' ? <section className="collection secondary-view">
         <div className="section-top"><div><div className="eyebrow"><span className="eyebrow-line" /> DEMO HOST WORKSPACE</div>
           <h2>Host studio</h2><p>Manage the stays in your collection.</p></div>
@@ -395,19 +399,20 @@ function App() {
             <p><MapPin size={15} /> {listing.location}</p><strong>{money(listing.pricePerNight)} / night</strong>
           </div><button className="outline" onClick={() => setHostEditor(listing)}><Pencil size={16} /> Edit stay</button>
         </article>)}</div>
-      </section> : view !== 'trips' ? <section id="collection" className={`collection ${view === 'saved' ? 'secondary-view' : ''}`}>
+      </section> : view === 'explore' && (discovery === 'experiences' || discovery === 'collections') ? null : view !== 'trips' ? <section id="collection" className={`collection ${view === 'saved' ? 'secondary-view' : ''}`}>
         <div className="section-top">
-          <div><div className="eyebrow"><span className="eyebrow-line" /> {view === 'saved' ? 'YOUR COLLECTION' : 'THE ROAMORA EDIT'}</div>
-            <h2>{view === 'saved' ? 'Saved stays' : 'Explore stays'}</h2>
+          <div><div className="eyebrow"><span className="eyebrow-line" /> {view === 'saved' ? 'YOUR COLLECTION' : discovery === 'unique' ? 'DESIGN-LED STAYS' : 'THE HAVENLY EDIT'}</div>
+            <h2>{view === 'saved' ? 'Saved stays' : discovery === 'unique' ? 'Unique homes' : 'Explore stays'}</h2>
             <p>{view === 'saved' ? 'Your favorite places, all in one spot.' : 'Handpicked places with a little extra character.'}</p></div>
-          <div className="category-list" aria-label="Filter by stay type">
-            {categories.map(({ name, icon: Icon }) => <button key={name} className={category === name ? 'selected' : ''} onClick={() => setCategory(name)}><Icon size={16} /> {name}</button>)}
-          </div>
         </div>
-        {(applied.location || applied.checkIn || applied.guests !== '1') && view === 'explore' && <div className="filter-summary">
-          <span>Showing search results{applied.location ? ` for “${applied.location}”` : ''}{applied.checkIn ? ` · ${dateLabel(applied.checkIn)} – ${dateLabel(applied.checkOut)}` : ''} · {applied.guests} guest(s)</span>
+        <div className="category-list" aria-label="Filter by stay type">
+          {categories.map(({ name, icon: Icon }) => <button key={name} aria-pressed={category === name}
+            className={category === name ? 'selected' : ''} onClick={() => setCategory(name)}><Icon size={18} /> {name}</button>)}
+        </div>
+        {(applied.location || applied.checkIn || applied.guests !== '2' || applied.pets !== '0') && view === 'explore' && <div className="filter-summary">
+          <span>Showing search results{applied.location ? ` for “${applied.location}”` : ''}{applied.checkIn ? ` · ${dateLabel(applied.checkIn)} – ${dateLabel(applied.checkOut)}` : ''} · {applied.guests} guest(s){Number(applied.pets) > 0 ? ` · ${applied.pets} pet(s)` : ''}</span>
           <button onClick={resetSearch}>Clear search <X size={14} /></button></div>}
-        {visible.length ? <div className="card-grid">{visible.map(listing => <StayCard key={listing.id} listing={listing}
+        {visible.length ? <div className="card-grid">{visible.map((listing, index) => <StayCard key={listing.id} listing={listing} eager={index < 4}
           saved={saved.includes(listing.id)} onSave={() => toggleSaved(listing.id)} onView={() => setSelected(listing)} />)}</div>
           : <div className="empty-state"><House size={28} /><h3>{view === 'saved' ? 'No saved stays yet' : 'No stays found'}</h3>
             <p>{view === 'saved' ? 'Save a stay using the heart on its card.' : 'Try another destination, date range or category.'}</p>
@@ -424,12 +429,17 @@ function App() {
             <button className="outline" disabled={busyTrip === trip.booking.id || !!trip.requested} onClick={() => void changeTrip(trip, 'CANCELLED')}>Cancel</button></div>}
         </article>)}</div> : <div className="empty-state"><Luggage size={28} /><h3>Your travel journal starts here</h3><p>Book a stay and it will appear in My trips.</p><button className="text-button" onClick={() => navigate('explore')}>Explore stays <ArrowRight size={16} /></button></div>}
       </section>}
-      <footer><Brand /><span className="connection"><i className={mode === 'live' ? 'live' : ''} />{mode === 'live' ? 'Connected to booking API' : mode === 'loading' ? 'Connecting…' : 'Interactive preview · local demo'}</span></footer>
+      <footer><Brand /><span className="demo-label">Fictional demo stays · Illustrative photography and ratings</span><span className="connection"><i className={mode === 'live' ? 'live' : ''} />{mode === 'live' ? 'Connected to booking API' : mode === 'loading' ? 'Connecting…' : 'Interactive preview · local demo'}</span></footer>
     </main>
+    {hostInfo && <Dialog label="Become a host" onClose={() => setHostInfo(false)}>
+      <div className="dialog-content"><div className="eyebrow">HAVENLY HOSTS</div><h2>Become a host</h2>
+        <p className="dialog-description">Havenly’s host studio lets local demo hosts create and edit stays. Listing management is currently disabled on the public demo.</p>
+        <button className="primary" onClick={() => setHostInfo(false)}>Close</button></div>
+    </Dialog>}
     {hostEditor && <HostEditor listing={hostEditor === 'new' ? null : hostEditor} onClose={() => setHostEditor(null)} onSave={saveHost} />}
     {selected && <BookingDialog listing={selected} search={applied} guestId={guestId} preview={mode !== 'live'} onClose={() => setSelected(null)} onBook={onBook} />}
     {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss message"><X size={16} /></button></div>}
-  </>
+  </div>
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

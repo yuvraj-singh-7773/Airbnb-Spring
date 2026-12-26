@@ -31,4 +31,10 @@ public class Airbnb {
 
     private Integer maxGuests;
 
+    private Double rating;
+
+    private String badge;
+
+    private Boolean petsAllowed;
+
 }

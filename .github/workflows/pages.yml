@@ -1,4 +1,4 @@
-name: Publish Roamora interactive preview
+name: Publish Havenly interactive preview
 
 on:
   push:

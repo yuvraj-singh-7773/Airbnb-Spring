@@ -34,8 +34,8 @@ public class DemoHostController {
             @NotBlank @Size(max = 1000) String description,
             @NotNull @Min(1) @Max(1000000) Long pricePerNight,
             @NotNull @Min(1) @Max(100) Integer maxGuests,
-            @NotBlank @Pattern(regexp = "Coastal|Cabins|Desert") String category,
-            @NotBlank @Pattern(regexp = "coast|cabin|desert") String imageKey) {}
+            @NotBlank @Pattern(regexp = "Coastal|Design Icons|Historic Riads|Villas|Cabins|Cave Homes|Countryside|Islands|Desert") String category,
+            @NotBlank @Pattern(regexp = "coast|cabin|desert|santorini|pool-villa|garden|resort|interior|coastal-house|hotel|villa-view|lodge|alpine") String imageKey) {}
 
     @GetMapping
     public List<ListingController.Listing> all() {

@@ -35,7 +35,7 @@ Keep credentials in your environment or a local secret manager. For an existing 
 ./gradlew bootRun
 ```
 
-## Roamora frontend
+## Havenly frontend
 
 The responsive React and TypeScript frontend includes destination and date search, category filters, saved stays, booking creation, trip confirmation and cancellation, and a demo host studio.
 
@@ -61,7 +61,7 @@ Build the frontend with `npm run build` from `frontend/`. The output is in `fron
 
 ## Hosting
 
-The [Roamora interactive preview](https://yuvraj-singh-7773.github.io/Airbnb-Spring/) is a static GitHub Pages build. It uses browser-local demo data and does not connect to MySQL, Redis or Spring Boot.
+The [Havenly interactive preview](https://yuvraj-singh-7773.github.io/Airbnb-Spring/) is a static GitHub Pages build. It uses browser-local demo data and does not connect to MySQL, Redis or Spring Boot.
 
 For the full stack, use the included Docker Compose deployment on a VM. Copy `.env.example` to `.env`, set two strong, different database passwords and set `SITE_ADDRESS` to a domain that resolves to the VM. Then run
 
@@ -74,7 +74,7 @@ Caddy terminates HTTPS. Only ports 80 and 443 need to be publicly reachable. MyS
 
 An OCI Always Free Ampere A1 VM is one possible zero-cost host if your tenancy has capacity and stays within the current free quotas. Check the [Always Free limits and idle reclamation policy](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) before provisioning. Free capacity and terms can change, and idle instances can be reclaimed. No free deployment guarantees 365 days of uptime. Back up MySQL to a separate location and monitor disk usage and availability.
 
-GitHub Pages is rebuilt by the `Publish Roamora interactive preview` workflow on pushes to `main`. The full-stack Compose deployment requires a separately provisioned VM and DNS.
+GitHub Pages is rebuilt by the `Publish Havenly interactive preview` workflow on pushes to `main`. The full-stack Compose deployment requires a separately provisioned VM and DNS.
 
 ## Booking API
 
@@ -140,3 +140,7 @@ saga/              Event publisher, consumer and processor
 The `/health/ready` endpoint checks PostgreSQL, Redis and outbox delivery. The availability workflow checks it approximately every five minutes and fails if storage is not persistent. GitHub can delay scheduled jobs and disables schedules after 60 days of repository inactivity. Render Free shares 750 monthly instance hours across a workspace. Neither monitoring nor free hosting guarantees continuous uptime.
 
 Redis is ephemeral on this deployment. The database outbox republishes unacknowledged events after Redis restarts. Supabase Free projects can pause after low activity, and free-tier backups should be exported separately. Keep database credentials in Render's environment settings.
+
+### Havenly design and demo catalog
+
+The interface offers Boutique and Explorer layouts, destination/date/guest search, a pet-friendly filter, and curated category browsing. The demo catalog contains fictional properties, prices and ratings. Photography is illustrative. See [photo credits](frontend/PHOTO_CREDITS.md). Existing database schema names and deployment URLs are retained to preserve bookings and availability monitoring.
